@@ -28,8 +28,12 @@
   --muted: #8a8a8a;
   --line: rgba(255, 255, 255, .09);
   --pad: clamp(1.25rem, 4vw, 3rem);
+  --mark-fill: .78;                   /* fatia da largura útil que a marca ocupa */
   --ease: cubic-bezier(.22, 1, .36, 1);
 }
+
+/* tela larga: a marca cede mais espaço, o menu ganha presença */
+@media (min-width: 48rem) { :root { --mark-fill: .62; } }
 
 *, *::before, *::after { box-sizing: border-box; }
 
@@ -64,10 +68,12 @@ main {
   flex: 1;
   display: flex;
   flex-direction: column;
+  /* com a marca menor, sobra altura: o bloco fica no meio em vez de pendurado no topo */
+  justify-content: center;
 }
 
 .mark {
-  padding: clamp(.75rem, 2.5vh, 3rem) 0 0;
+  padding: clamp(1.25rem, 4vh, 3.5rem) var(--pad) 0;
   overflow: hidden;
 }
 
@@ -77,8 +83,8 @@ main {
   white-space: nowrap;
   line-height: .74;
   letter-spacing: -.035em;
-  /* tamanho de partida — o script ajusta para encostar nas duas bordas */
-  font-size: 28vw;
+  /* tamanho de partida — o script ajusta para a fatia de --mark-fill */
+  font-size: 18vw;
 }
 
 .solid { font-weight: 800; color: var(--solid); }
@@ -210,17 +216,28 @@ footer {
   letter-spacing: .14em;
   text-transform: uppercase;
 }
+
+.social {
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(1.1rem, 3vw, 2.5rem);
+}
+
 footer a {
   color: var(--muted);
   text-decoration: none;
   transition: color .3s ease;
 }
+
+/* igual ao menu: com o ponteiro na fileira, os outros recuam */
+.social:hover a, .social:focus-within a { color: var(--dim); }
 footer a:hover, footer a:focus-visible { color: var(--fg); }
 
 /* sem hover (toque), nada some */
 @media (hover: none) {
   .menu:hover .door, .menu:focus-within .door { color: var(--fg); }
   .menu:hover .leaf, .menu:focus-within .leaf { color: var(--muted); }
+  .social:hover a, .social:focus-within a { color: var(--muted); }
   .arr { opacity: .35; }
 }
 
@@ -298,7 +315,9 @@ footer a:hover, footer a:focus-visible { color: var(--fg); }
   </main>
 
   <footer class="reveal--fade" style="--d:.68s">
-    <a href="https://github.com/henribon" rel="me">github &#8599;</a>
+    <nav class="social" aria-label="Redes">
+      <a href="https://github.com/henribon" rel="me">github &#8599;</a>
+    </nav>
   </footer>
 
 <script>
@@ -320,10 +339,15 @@ footer a:hover, footer a:focus-visible { color: var(--fg); }
 
   function fit() {
     lines.forEach(function (el) {
-      var target = el.parentElement.clientWidth;
+      var box = el.parentElement;
+      var cs = getComputedStyle(box);
+      /* clientWidth ainda conta o padding: tira os dois lados pra achar a largura útil */
+      var inner = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      var fill = parseFloat(cs.getPropertyValue('--mark-fill')) || 1;
+      var target = inner * fill;
       el.style.fontSize = '200px';
       var natural = el.getBoundingClientRect().width;
-      el.style.fontSize = ((target && natural) ? 200 * target / natural : 200).toFixed(2) + 'px';
+      el.style.fontSize = ((target > 0 && natural) ? 200 * target / natural : 200).toFixed(2) + 'px';
     });
 
     /* tela baixa: encolhe as linhas só o tanto que falta para tudo caber sem rolagem */
